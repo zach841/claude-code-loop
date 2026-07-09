@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The Closed Loop: a repeatable contract -> build -> verify -> independent-review -> sweep workflow for coding agents.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔁</text></svg>">
+</head>
+<body>
+<title>The Closed Loop — a Claude Code discipline</title>
+<style>
+  :root {
+    --paper:   #E9ECEA;
+    --surface: #F4F6F3;
+    --raised:  #FBFCFA;
+    --ink:     #141B1D;
+    --muted:   #5B6663;
+    --faint:   #8A938F;
+    --line:    #CFD5D0;
+    --accent:  #0F766E;
+    --accent-soft: #0F766E22;
+    --adversary: #B0431F;
+    --adversary-soft: #B0431F1A;
+    --shadow: 0 1px 2px rgba(20,27,29,.05), 0 8px 28px -18px rgba(20,27,29,.30);
+
+    --font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Palatino LT STD", Georgia, serif;
+    --font-body: ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:   #0E1416;
+      --surface: #151E20;
+      --raised:  #1A2426;
+      --ink:     #E7EBE7;
+      --muted:   #9AA6A2;
+      --faint:   #6B7773;
+      --line:    #2A3639;
+      --accent:  #38BFB0;
+      --accent-soft: #38BFB020;
+      --adversary: #E37A50;
+      --adversary-soft: #E37A5019;
+      --shadow: 0 1px 2px rgba(0,0,0,.30), 0 12px 34px -20px rgba(0,0,0,.7);
+    }
+  }
+  :root[data-theme="light"] {
+    --paper:#E9ECEA; --surface:#F4F6F3; --raised:#FBFCFA; --ink:#141B1D; --muted:#5B6663;
+    --faint:#8A938F; --line:#CFD5D0; --accent:#0F766E; --accent-soft:#0F766E22;
+    --adversary:#B0431F; --adversary-soft:#B0431F1A;
+    --shadow: 0 1px 2px rgba(20,27,29,.05), 0 8px 28px -18px rgba(20,27,29,.30);
+  }
+  :root[data-theme="dark"] {
+    --paper:#0E1416; --surface:#151E20; --raised:#1A2426; --ink:#E7EBE7; --muted:#9AA6A2;
+    --faint:#6B7773; --line:#2A3639; --accent:#38BFB0; --accent-soft:#38BFB020;
+    --adversary:#E37A50; --adversary-soft:#E37A5019;
+    --shadow: 0 1px 2px rgba(0,0,0,.30), 0 12px 34px -20px rgba(0,0,0,.7);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 17px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: clamp(2.2rem, 5vw, 4.5rem) clamp(1.15rem, 4vw, 2rem) 4rem;
+  }
+
+  /* ---- utility label ---- */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    gap: .6em;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 1.6em; height: 1px;
+    background: var(--accent);
+    opacity: .7;
+  }
+
+  /* ---- hero ---- */
+  header.hero { margin-bottom: clamp(2.4rem, 6vw, 4rem); }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.5rem, 7vw, 3.9rem);
+    line-height: 1.02;
+    letter-spacing: -.01em;
+    margin: 1.1rem 0 0;
+    text-wrap: balance;
+  }
+  .hero h1 .loopmark {
+    display: inline-block;
+    color: var(--accent);
+    font-family: var(--font-body);
+    font-weight: 400;
+    transform: translateY(.02em);
+  }
+  .hero .lede {
+    margin: 1.3rem 0 0;
+    font-size: 1.16rem;
+    color: var(--muted);
+    max-width: 56ch;
+    line-height: 1.55;
+  }
+  .hero .lede strong { color: var(--ink); font-weight: 600; }
+
+  /* one-line summary chip row */
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .55rem;
+    margin-top: 2rem;
+    font-family: var(--font-mono);
+    font-size: .8rem;
+  }
+  .flow .node {
+    padding: .32rem .62rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .flow .arw { color: var(--faint); }
+  .flow .ret { color: var(--accent); }
+
+  /* ---- phases: the loop spine ---- */
+  .phases {
+    position: relative;
+    margin-top: clamp(2.4rem, 6vw, 3.6rem);
+  }
+  /* vertical spine line behind markers */
+  .spine {
+    position: absolute;
+    left: 21px;
+    top: 14px;
+    bottom: 3.4rem;
+    width: 2px;
+    background: var(--line);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .spine::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0;
+    height: 42%;
+    background: linear-gradient(180deg, transparent, var(--accent) 45%, var(--accent) 55%, transparent);
+    opacity: .85;
+    animation: pulse 5.5s linear infinite;
+  }
+  @keyframes pulse {
+    0%   { top: -42%; }
+    100% { top: 100%; }
+  }
+
+  .phase {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    column-gap: clamp(1rem, 3vw, 1.6rem);
+    padding-bottom: clamp(1.8rem, 4vw, 2.6rem);
+  }
+  .marker {
+    position: relative;
+    z-index: 1;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--raised);
+    border: 1.5px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: .95rem;
+    color: var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .phase .body { padding-top: .1rem; min-width: 0; }
+  .phase .kicker {
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .phase h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.4rem, 3.4vw, 1.72rem);
+    line-height: 1.12;
+    letter-spacing: -.005em;
+    margin: .3rem 0 .55rem;
+    text-wrap: balance;
+  }
+  .phase p { margin: 0 0 .85rem; }
+  .phase p:last-child { margin-bottom: 0; }
+  .phase strong { font-weight: 650; }
+  .em-adv { color: var(--adversary); font-weight: 650; }
+
+  /* checklist */
+  ul.check {
+    list-style: none;
+    margin: .2rem 0 .2rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+  ul.check li {
+    position: relative;
+    padding-left: 1.7rem;
+    line-height: 1.5;
+  }
+  ul.check li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: .5em;
+    width: .62rem; height: .62rem;
+    border: 1.5px solid var(--accent);
+    border-radius: 2px;
+    background: var(--accent-soft);
+  }
+  ul.check li.adv::before {
+    border-color: var(--adversary);
+    background: var(--adversary-soft);
+  }
+  ul.check li b { font-weight: 650; }
+
+  .callout {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: .95rem 1.1rem;
+    margin: 1rem 0 .3rem;
+    font-size: .96rem;
+    color: var(--muted);
+  }
+  .callout b { color: var(--ink); }
+
+  /* code block */
+  .code {
+    margin: 1rem 0 .3rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow-x: auto;
+    box-shadow: var(--shadow);
+  }
+  .code pre {
+    margin: 0;
+    padding: 1rem 1.15rem;
+    font-family: var(--font-mono);
+    font-size: .84rem;
+    line-height: 1.75;
+    color: var(--ink);
+    white-space: pre;
+  }
+  .code .c { color: var(--faint); }
+  .code .k { color: var(--accent); font-weight: 600; }
+
+  /* tier grid */
+  .tiers {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: .7rem;
+    margin: .6rem 0 .2rem;
+  }
+  .tier {
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: .85rem 1rem;
+  }
+  .tier .t {
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: .2rem;
+  }
+  .tier .d { font-size: .95rem; color: var(--muted); }
+  .tier .d b { color: var(--ink); font-weight: 600; }
+
+  /* return-to-top loop cap */
+  .loopback {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    column-gap: clamp(1rem, 3vw, 1.6rem);
+    align-items: center;
+  }
+  .loopback .cap {
+    position: relative; z-index:1;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--accent);
+    display:flex; align-items:center; justify-content:center;
+    color: var(--accent);
+    font-size: 1.25rem;
+    background: var(--paper);
+  }
+  .loopback .t {
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    letter-spacing: .04em;
+    color: var(--muted);
+  }
+  .loopback .t b { color: var(--accent); font-weight: 600; }
+
+  /* footer thesis */
+  footer {
+    margin-top: 3rem;
+    padding-top: 1.8rem;
+    border-top: 1px solid var(--line);
+  }
+  footer .thesis {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 3.4vw, 1.6rem);
+    line-height: 1.32;
+    letter-spacing: -.005em;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+  footer .thesis .hl { color: var(--accent); }
+  footer .sig {
+    margin-top: 1.4rem;
+    font-family: var(--font-mono);
+    font-size: .74rem;
+    letter-spacing: .04em;
+    color: var(--faint);
+  }
+
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spine::after { animation: none; opacity: .4; top: 20%; }
+  }
+  @media (max-width: 520px) {
+    body { font-size: 16px; }
+    .phase, .loopback { grid-template-columns: 38px 1fr; column-gap: .9rem; }
+    .marker, .loopback .cap { width: 38px; height: 38px; }
+    .spine { left: 18px; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="hero">
+    <span class="eyebrow">A Claude Code discipline</span>
+    <h1>The Closed <span class="loopmark">&#8635;</span> Loop</h1>
+    <p class="lede">A repeatable way to get <strong>trustworthy</strong> work out of a coding agent. Five phases. The agent drafts the goals, does the work, and proves it &mdash; <strong>you approve direction and own the verdict</strong>, instead of trusting &ldquo;it should work.&rdquo;</p>
+
+    <div class="flow" aria-label="The loop in one line">
+      <span class="node">Write &ldquo;done&rdquo;</span>
+      <span class="arw">&rarr;</span>
+      <span class="node">Build</span>
+      <span class="arw">&rarr;</span>
+      <span class="node">Try to break it</span>
+      <span class="arw">&rarr;</span>
+      <span class="node">2nd&#8209;model review</span>
+      <span class="arw">&rarr;</span>
+      <span class="node">Sweep</span>
+      <span class="ret">&#8635;</span>
+    </div>
+  </header>
+
+  <main class="phases">
+    <div class="spine" aria-hidden="true"></div>
+
+    <!-- 01 -->
+    <section class="phase">
+      <div class="marker">01</div>
+      <div class="body">
+        <div class="kicker">The agent defines done</div>
+        <h2>Goal Contract First</h2>
+        <p>For anything non-trivial, <strong>the agent</strong> shouldn&rsquo;t start from your vague request. Its first move is to turn that request into a <strong>contract</strong> &mdash; and to hand it back to you before writing any code.</p>
+        <ul class="check">
+          <li><b>The agent writes a testable &ldquo;done&rdquo; checklist up front.</b> Concrete, checkable assertions, not vibes. Good: &ldquo;endpoint returns 200 with field X,&rdquo; &ldquo;job logs a clean run,&rdquo; &ldquo;email lands in Sent.&rdquo; Bad: &ldquo;make the sync work.&rdquo;</li>
+          <li><b>You just confirm direction.</b> The agent surfaces the checklist so you can approve or correct it on anything ambiguous or high-stakes &mdash; you&rsquo;re signing off, not authoring. That checklist, not your original sentence, is what gets graded.</li>
+          <li><b>The contract is the boundary.</b> Inside it, the agent restarts freely &mdash; throws away a sideways build and redoes it without asking. It only comes back to you when the <em>contract itself</em> is wrong.</li>
+          <li><b>State lives on disk, not in chat.</b> The agent keeps a progress/plan file the work can crash and resume from, rather than relying on conversation memory.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section class="phase">
+      <div class="marker">02</div>
+      <div class="body">
+        <div class="kicker">Do the work</div>
+        <h2>Build with Autonomy</h2>
+        <p>Let the agent run end-to-end with every tool it has &mdash; search, run code, APIs, CLI &mdash; rather than handing steps back to yourself. Match the ceremony to the stakes:</p>
+        <div class="tiers">
+          <div class="tier">
+            <div class="t">Tier 1 &middot; internal / ops</div>
+            <div class="d">README goal-contract + <b>one</b> verification signal (a health check or heartbeat) + a dry-run guard + tests only on the critical logic. Don&rsquo;t over-engineer.</div>
+          </div>
+          <div class="tier">
+            <div class="t">Tier 2 &middot; revenue / user / money</div>
+            <div class="d">Add real tests on the money or user paths, a <b>staging / shadow run</b> before prod, and CI if it auto-deploys.</div>
+          </div>
+          <div class="tier">
+            <div class="t">Tier 3 &middot; sellable / regulated</div>
+            <div class="d">Full ceremony. <b>Don&rsquo;t port this weight down</b> to Tier 1 work &mdash; that&rsquo;s the bloat to avoid.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section class="phase">
+      <div class="marker">03</div>
+      <div class="body">
+        <div class="kicker">Prove it works</div>
+        <h2>Self-Check Before &ldquo;Done&rdquo;</h2>
+        <p>Never say &ldquo;done&rdquo; on assumption. Verify like an <span class="em-adv">adversary</span>, not like the builder who wants it to pass.</p>
+        <ul class="check">
+          <li><b>Direction first, then correctness.</b> Am I even solving the right problem? Then: is it right?</li>
+          <li class="adv"><b>Assume it&rsquo;s broken and try to prove it</b> &mdash; by <em>exercising</em> it, not re-reading the code. Run it, hit the endpoint, open the real artifact, play the flow. A clean exit or a real output, not &ldquo;it should work.&rdquo;</li>
+          <li><b>When it breaks, read the actual trace / log</b> to find where it diverged. Don&rsquo;t guess.</li>
+          <li><b>Grade against the contract</b> from phase 01, then <b>report honestly</b> &mdash; if a test failed or a step was skipped, say so with the evidence.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section class="phase">
+      <div class="marker">04</div>
+      <div class="body">
+        <div class="kicker">Get a second opinion</div>
+        <h2>Independent Model Review</h2>
+        <p>Before pushing, have a <strong>different</strong> model review the diff, then triage it yourself. The model that wrote the code is the worst judge of it; a fresh model has no attachment to the approach.</p>
+        <div class="code">
+<pre><span class="c"># working-tree changes</span>
+codex exec <span class="k">review</span> --uncommitted
+
+<span class="c"># committed locally</span>
+codex exec <span class="k">review</span> --base origin/main
+
+<span class="c"># after the fact</span>
+codex exec <span class="k">review</span> --commit &lt;sha&gt;</pre>
+        </div>
+        <div class="callout">These are <b>Codex</b>&rsquo;s commands &mdash; the pattern is what matters, not the tool. Swap in whatever independent reviewer you run (a different model, another agent, a review CLI); just make sure it&rsquo;s <b>not the model that wrote the diff</b>.</div>
+        <ul class="check">
+          <li><b>Fix the real findings.</b></li>
+          <li><b>Dismiss false positives</b> with a one-line reason each.</li>
+          <li><b>Put the verdict in the done report</b> &mdash; e.g. &ldquo;Codex: 4 findings, 2 fixed, 2 dismissed.&rdquo;</li>
+          <li><b>Skip only for trivial diffs</b> (docs, comments, config one-liners) &mdash; and say you skipped it. If the reviewer is unavailable, note it and proceed. <b>Never block on the reviewer.</b></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section class="phase">
+      <div class="marker">05</div>
+      <div class="body">
+        <div class="kicker">Close it out</div>
+        <h2>Loose-Ends Sweep</h2>
+        <p>When work looks like it&rsquo;s wrapping up, do a final sweep instead of waiting to be asked &ldquo;anything left?&rdquo;</p>
+        <ul class="check">
+          <li><b>Scan the session for unresolved items:</b> TODOs left in code, deferred follow-ups (&ldquo;we&rsquo;ll do X later&rdquo;), partial implementations, untested changes, docs not updated, uncommitted / unpushed work.</li>
+          <li><b>List them tersely</b> as actionable bullets &mdash; or say &ldquo;nothing outstanding&rdquo; if it&rsquo;s genuinely clean.</li>
+          <li><b>Real open items only</b>, not a recap of what got done.</li>
+        </ul>
+        <div class="callout">Then the loop closes &mdash; a clean sweep either ends the task or feeds the next <b>contract</b>. Back to 01.</div>
+      </div>
+    </section>
+
+    <div class="loopback">
+      <div class="cap" aria-hidden="true">&#8635;</div>
+      <div class="t">return &rarr; <b>the next contract</b></div>
+    </div>
+  </main>
+
+  <footer>
+    <p class="thesis">Write &ldquo;done&rdquo; as a checklist. Build. Try to <span class="hl">break it</span> against that checklist. Have a different model review the diff. Sweep for loose ends. <br>The agent does the work &mdash; <span class="hl">you own the verification.</span></p>
+    <p class="sig">// share freely &middot; adapt the tiers to your own stakes</p>
+  </footer>
+
+</div>
+</body>
+</html>
