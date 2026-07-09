@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="The Closed Loop: a repeatable contract -> build -> verify -> independent-review -> sweep workflow for coding agents.">
+<meta name="description" content="The Closed Loop: a repeatable contract -> build -> verify -> review -> sweep -> memory workflow for coding agents.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔁</text></svg>">
 </head>
 <body>
@@ -369,7 +369,7 @@
   <header class="hero">
     <span class="eyebrow">A Claude Code discipline</span>
     <h1>The Closed <span class="loopmark">&#8635;</span> Loop</h1>
-    <p class="lede">A repeatable way to get <strong>trustworthy</strong> work out of a coding agent. Five phases. The agent drafts the goals, does the work, and proves it &mdash; <strong>you approve direction and own the verdict</strong>, instead of trusting &ldquo;it should work.&rdquo;</p>
+    <p class="lede">A repeatable way to get <strong>trustworthy</strong> work out of a coding agent. Six phases. The agent drafts the goals, does the work, and proves it &mdash; <strong>you approve direction and own the verdict</strong>, instead of trusting &ldquo;it should work.&rdquo;</p>
 
     <div class="flow" aria-label="The loop in one line">
       <span class="node">Write &ldquo;done&rdquo;</span>
@@ -381,6 +381,8 @@
       <span class="node">2nd&#8209;model review</span>
       <span class="arw">&rarr;</span>
       <span class="node">Sweep</span>
+      <span class="arw">&rarr;</span>
+      <span class="node">Save learnings</span>
       <span class="ret">&#8635;</span>
     </div>
   </header>
@@ -483,7 +485,23 @@ codex exec <span class="k">review</span> --commit &lt;sha&gt;</pre>
           <li><b>List them tersely</b> as actionable bullets &mdash; or say &ldquo;nothing outstanding&rdquo; if it&rsquo;s genuinely clean.</li>
           <li><b>Real open items only</b>, not a recap of what got done.</li>
         </ul>
-        <div class="callout">Then the loop closes &mdash; a clean sweep either ends the task or feeds the next <b>contract</b>. Back to 01.</div>
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section class="phase">
+      <div class="marker">06</div>
+      <div class="body">
+        <div class="kicker">Get smarter each turn</div>
+        <h2>Capture What You Learned</h2>
+        <p>The loop only compounds if lessons persist. After each task, the agent writes durable learnings to <strong>memory</strong> &mdash; so the next contract starts smarter instead of repeating the same misses.</p>
+        <ul class="check">
+          <li><b>Save the correction, not the diary.</b> When you course-correct &mdash; &ldquo;always verify X,&rdquo; &ldquo;this API nulls omitted fields&rdquo; &mdash; the agent records the <em>rule and the why</em>, not a log of what happened.</li>
+          <li><b>One durable fact per note.</b> Rules that shape every task go in the always-loaded core; task-specific detail stays out of it, so the important stuff never gets buried.</li>
+          <li><b>Prune as you go.</b> Wrong or stale memories get deleted, not stacked. A smaller, truer memory beats a big noisy one.</li>
+          <li><b>Next turn starts ahead.</b> The agent recalls the relevant notes before acting, so old mistakes don&rsquo;t recur &mdash; the loop gets sharper every pass.</li>
+        </ul>
+        <div class="callout">This is the compounding step: every pass leaves the system a little smarter than it found it. The loop closes and feeds the next <b>contract</b>. Back to 01.</div>
       </div>
     </section>
 
@@ -494,7 +512,7 @@ codex exec <span class="k">review</span> --commit &lt;sha&gt;</pre>
   </main>
 
   <footer>
-    <p class="thesis">Write &ldquo;done&rdquo; as a checklist. Build. Try to <span class="hl">break it</span> against that checklist. Have a different model review the diff. Sweep for loose ends. <br>The agent does the work &mdash; <span class="hl">you own the verification.</span></p>
+    <p class="thesis">Write &ldquo;done&rdquo; as a checklist. Build. Try to <span class="hl">break it</span> against that checklist. Have a different model review the diff. Sweep for loose ends. Save what you learned. <br>The agent does the work &mdash; <span class="hl">you own the verification, and the loop gets smarter every turn.</span></p>
     <p class="sig">// share freely &middot; adapt the tiers to your own stakes</p>
   </footer>
 
